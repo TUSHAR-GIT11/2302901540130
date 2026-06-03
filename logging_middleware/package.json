@@ -1,0 +1,6 @@
+{
+  "name": "logging_middleware",
+  "version": "1.0.0",
+  "description": "Logging middleware for notification system actions",
+  "main": "index.js"
+}
