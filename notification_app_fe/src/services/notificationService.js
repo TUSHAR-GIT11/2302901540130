@@ -12,9 +12,13 @@ const CREDS = {
   clientSecret: "amucvqDzWsmVTHeZ",
 };
 
-let authToken = localStorage.getItem("access_token") || null;
+let authToken = null;
+let tokenExpiry = 0;
 
 async function getToken() {
+  // refresh if no token or token is about to expire (within 2 mins)
+  if (authToken && Date.now() < tokenExpiry - 120000) return;
+
   try {
     const res = await fetch(`${PROXY}/auth`, {
       method: "POST",
@@ -24,7 +28,8 @@ async function getToken() {
     const data = await res.json();
     if (data.access_token) {
       authToken = data.access_token;
-      localStorage.setItem("access_token", authToken);
+      // token valid for ~15 mins, refresh after 13 mins
+      tokenExpiry = Date.now() + 13 * 60 * 1000;
       logger.auth(CREDS.clientID);
     }
   } catch (e) {
@@ -35,10 +40,14 @@ async function getToken() {
 // get fresh token on load
 getToken();
 
+// auto refresh every 13 minutes
+setInterval(getToken, 13 * 60 * 1000);
+
 export async function getNotifications(page = 1, limit = 10, type = "") {
   logger.apiFetch({ page, limit, type });
 
-  if (!authToken) await getToken();
+  // ensure token is fresh before every call
+  await getToken();
 
   let url = `${PROXY}/notifications?page=${page}&limit=${limit}`;
   if (type) url += `&notification_type=${type}`;
